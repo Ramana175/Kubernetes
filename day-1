@@ -1,0 +1,249 @@
+
+# Kubernetes Architecture
+
+## 1. What is Kubernetes?
+
+Kubernetes (K8s) is an open-source platform used to deploy and manage containerized applications.
+
+When an application runs inside a container, Kubernetes helps us manage multiple containers across different machines. It also helps maintain the required number of application replicas.
+
+For example, if we want to run three copies of `my-app`, Kubernetes manages those Pods across the available Worker Nodes.
+
+## 2. Kubernetes Cluster Architecture
+
+A Kubernetes cluster has two main parts:
+
+- Control Plane
+- Worker Nodes
+
+### Control Plane
+
+The Control Plane manages the Kubernetes cluster. It receives requests, maintains the desired state of applications and decides where application Pods should run.
+
+### Worker Nodes
+
+Worker Nodes are the machines where our application Pods run. Each Worker Node has the components required to manage and run those Pods.
+
+For example, when we deploy `my-app` with three replicas, the Control Plane manages the deployment and the Worker Nodes run the three Pods.
+
+## 3. Control Plane Components
+
+### API Server
+
+The API Server is the main entry point for communicating with the Kubernetes cluster.
+
+When we run a command such as:
+
+```bash
+kubectl apply -f deployment.yaml
+```
+
+the request goes to the API Server. It validates the request and makes the required information available to the other Kubernetes components.
+
+### etcd
+
+etcd is the key-value database used by Kubernetes to store cluster information.
+
+It stores information about Kubernetes objects such as Pods, Deployments and Services.
+
+Whenever we create or update a Kubernetes resource, its cluster state is stored in etcd.
+
+### Scheduler
+
+The Scheduler decides which Worker Node should run a newly created Pod.
+
+It checks available CPU and memory and other scheduling requirements before selecting a suitable node.
+
+For example, when we create three `my-app` Pods, the Scheduler assigns them to suitable Worker Nodes.
+
+The Scheduler only selects the node. It does not start the containers.
+
+### Controller Manager
+
+The Controller Manager runs different controllers to maintain the desired state of the cluster.
+
+For example, if we create a Deployment with three replicas, the Deployment Controller creates a ReplicaSet. The ReplicaSet Controller makes sure three Pods exist.
+
+If one Pod is deleted, the controllers work to create a replacement.
+
+### Cloud Controller Manager
+
+The Cloud Controller Manager connects Kubernetes with cloud provider infrastructure.
+
+For example, in AWS, it helps Kubernetes integrate with cloud resources such as load balancers and node information.
+
+This component is optional and is mainly used when integrating with cloud providers.
+
+## 4. Worker Node Components
+
+### Kubelet
+
+Kubelet is an agent that runs on every Worker Node.
+
+It communicates with the API Server and checks which Pods are assigned to its node. It then works with the container runtime to make sure the containers are running as expected.
+
+It also reports the status of the Pods and Worker Node back to the API Server.
+
+### Container Runtime
+
+The container runtime is responsible for running containers on a Worker Node.
+
+Some commonly used container runtimes are:
+
+- containerd
+- CRI-O
+
+For example, when kubelet needs to start a `my-app` container, containerd pulls the required image and starts the container.
+
+### Kube-proxy
+
+Kube-proxy runs on Worker Nodes and helps implement Kubernetes Service networking.
+
+It maintains network rules that help forward Service traffic to the appropriate Pods. Some networking solutions provide this functionality without kube-proxy.
+
+## 5. What is a Pod?
+
+A Pod is the smallest deployable unit in Kubernetes. A Pod contains one or more containers. Containers inside a Pod share the same network namespace and can share storage volumes. Kubernetes manages containers through Pods.
+
+For example, when we deploy `my-app` with three replicas, Kubernetes creates three Pods to run the application.
+
+## 6. CRI vs CNI
+
+| CRI | CNI |
+|---|---|
+| Container Runtime Interface | Container Network Interface |
+| Connects kubelet with the container runtime | Provides an interface for Pod networking |
+| Used for container management | Used for Pod network configuration |
+| Example: containerd | Example: Calico |
+
+## 7. How Kubernetes Works
+
+Let's take an example where we deploy `my-app` with three replicas across two Worker Nodes.
+
+### Deployment Flow
+
+```text
+User
+  |
+  | kubectl apply
+  v
+API Server
+  |
+  +-------> etcd
+  |
+  v
+Controller Manager
+  |
+  | Creates ReplicaSet and Pods
+  v
+Scheduler
+  |
+  | Assigns Pods to Worker Nodes
+  |
+  +-----------------------+
+  |                       |
+  v                       v
+Worker Node 1          Worker Node 2
+  |                       |
+Kubelet                 Kubelet
+  |                       |
+Container Runtime       Container Runtime
+  |                       |
+my-app Pod 1            my-app Pod 2
+                        my-app Pod 3
+```
+
+When we apply the Deployment YAML file, the API Server receives the request and the cluster state is stored in etcd. The controllers create the required Pods, and the Scheduler assigns them to suitable Worker Nodes.
+
+Once the Pods are assigned, kubelet on each Worker Node works with the container runtime to start the application containers.
+
+### Application Traffic Flow
+
+Once the application Pods are running, users can access them through a Kubernetes Service.
+
+```text
+          User
+            |
+            | Request
+            v
+      Kubernetes Service
+            |
+       +----+----+
+       |         |
+       v         v
+    Pod 1      Pod 2
+       |         |
+       v         v
+    my-app     my-app
+       |         |
+       +----+----+
+            |
+            v
+         Response
+            |
+            v
+           User
+```
+
+The Service provides a stable way to access the application Pods. It selects the appropriate Pods and forwards traffic to them.
+
+## 8. Interview Questions
+
+**1. What is the difference between Docker and Kubernetes?**
+
+Docker is used to build and run containers. Kubernetes is used to manage and orchestrate containers across multiple machines.
+
+For example, Docker builds and runs the `my-app` container, while Kubernetes manages multiple `my-app` Pods across Worker Nodes.
+
+**2. What is a Kubernetes cluster, and how does it work?**
+
+A Kubernetes cluster is a group of machines working together to run containerized applications. It consists of a Control Plane and Worker Nodes.
+
+The Control Plane manages the cluster, and Worker Nodes run application Pods.
+
+**3. What are the main parts of Kubernetes architecture?**
+
+The two main parts are Control Plane and Worker Nodes.
+
+**4. What is the API Server?**
+
+It is the main entry point for Kubernetes API requests.
+
+**5. What is etcd?**
+
+It is the key-value database that stores Kubernetes cluster information.
+
+**6. What is the role of Scheduler?**
+
+It selects a suitable Worker Node for a Pod.
+
+**7. What is the role of Controller Manager?**
+
+It runs controllers that maintain the desired state of the cluster.
+
+**8. What is kubelet?**
+
+It is an agent that manages Pod execution on a Worker Node.
+
+**9. What is a Container Runtime?**
+
+It runs and manages containers. Examples include containerd and CRI-O.
+
+**10. What is the difference between a Pod and a Container?**
+
+A Pod is the smallest deployable unit in Kubernetes and can contain one or more containers.
+
+**11. What is CRI?**
+
+CRI is the interface between kubelet and the container runtime.
+
+**12. What is CNI?**
+
+CNI provides an interface used by network plugins to configure Pod networking.
+
+## 9. Official Documentation
+
+- [Kubernetes Architecture](https://kubernetes.io/docs/concepts/architecture/)
+- [Kubernetes Components](https://kubernetes.io/docs/concepts/overview/components/)
+- [Kubernetes Nodes](https://kubernetes.io/docs/concepts/architecture/nodes/)
+
